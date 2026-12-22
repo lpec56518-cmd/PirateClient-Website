@@ -81,6 +81,9 @@ line(432,160,484,145)
 for(let i=0;i<17;i++)box(338+i,153+i,125-i*2,1,ink)
 box(338,140,26,16,ink)
 box(334,138,33,3,edge)
+box(325,142,14,4,ink)
+box(324,141,3,6,edge)
+box(327,142,11,1,'#99576a')
 box(442,149,20,6,ink)
 for(let i=0;i<5;i++)box(341+i*4,144,2,5,'#ffb04e')
 for(let i=0;i<12;i++)box(353+i*8,158,3,2,'#ffa454')
@@ -93,26 +96,85 @@ for(let i=0;i<8;i++){
   line(x-4,y+wing,x,y+2)
   line(x,y+2,x+4,y-1+wing)
 }
+if(shot)drawShot(shot.age)
+}
+
+let shot=null
+function drawShot(age){
+  const {x,y}=shot
+  const t=age/.8
+  ctx.save()
+  if(age<.14){
+    box(x-12,y-3,13,6,'#ff912a')
+    box(x-8,y-6,5,12,'#ffc554')
+    box(x-8,y-2,9,4,'#fffada')
+  }
+  if(t<1){
+    const px=x-64*t, py=y-75*t+(181-y+75)*t*t
+    box(px-2,py-2,5,5,'#100f22')
+    box(px-1,py-1,2,1,'#ffce87')
+    ctx.globalAlpha=.75*(1-t)
+    for(let i=0;i<10;i++){
+      const size=3+6*t+i%3
+      box(x-5-26*t+i%4*3-6,y-4-20*t+Math.sin(i*4)*6,size,size,'#ffe8cd')
+    }
+  }else{
+    const u=(age-.8)/.55
+    ctx.globalAlpha=Math.max(0,1-u*u)
+    box(x-68-15*u,181,9+30*u,1,'#fff5df')
+    for(let i=-6;i<=6;i++){
+      const height=26-2*Math.abs(i)+5*Math.cos(i*7)
+      box(x-64+i*3*u,181-height*4*u*(1-u),2,3,i%2?'#bbfaff':'#fff9e6')
+    }
+  }
+  ctx.restore()
 }
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const fire=document.createElement('button')
+fire.className='cannon'
+fire.ariaLabel=fire.title='Kanone abfeuern'
+ctx.canvas.parentElement.append(fire)
+// Match the canvas cover crop and object-position at both breakpoints.
+function placeTarget(){
+  const c=ctx.canvas
+  const scale=Math.max(c.clientWidth/c.width,c.clientHeight/c.height)
+  const [x,y]=getComputedStyle(c).objectPosition.split(' ').map(v=>parseFloat(v)/100)
+  Object.assign(fire.style,{
+    left:c.offsetLeft+(c.clientWidth-c.width*scale)*x+324*scale+'px',
+    top:c.offsetTop+(c.clientHeight-c.height*scale)*y+34*scale+'px',
+    width:161*scale+'px',height:138*scale+'px'
+  })
+}
+new ResizeObserver(placeTarget).observe(ctx.canvas)
+window.addEventListener('resize',placeTarget)
+placeTarget()
+fire.onclick=()=>{
+  if(shot)return
+  shot={age:0,x:324+Math.round(2*Math.sin(elapsed*.7)),y:144+Math.round(2*Math.sin(elapsed*1.4))}
+  last=performance.now()
+  render(elapsed)
+  sync()
+}
 const toggle=document.createElement('button')
 toggle.className='motion'
 ctx.canvas.parentElement.append(toggle)
 let visible=true, paused=reduced.matches, frame, last=0, elapsed=0
 function tick(now){
   if(now-last>=50){
-    elapsed+=Math.min(now-last,100)/1000
+    const dt=Math.min(now-last,100)/1000
+    if(!paused)elapsed+=dt
+    if(shot && (shot.age+=dt)>=1.35)shot=null
     render(elapsed)
     last=now
   }
-  frame=requestAnimationFrame(tick)
+  if(!paused || shot)frame=requestAnimationFrame(tick)
 }
 function sync(){
   cancelAnimationFrame(frame)
   toggle.textContent=paused?'▶':'Ⅱ'
   toggle.ariaLabel=toggle.title=paused?'Animation starten':'Animation pausieren'
-  if(visible && !paused) frame=requestAnimationFrame(tick)
+  if(visible && (!paused || shot)) frame=requestAnimationFrame(tick)
 }
 toggle.onclick=()=>{paused=!paused;sync()}
 reduced.onchange=()=>{paused=reduced.matches;sync()}

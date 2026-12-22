@@ -14,3 +14,6 @@
   article svg{transition:transform .25s}
   article:hover svg{transform:rotate(-8deg) scale(1.1)}
 }
+.hero{overflow:hidden}
+.cannon{position:absolute;background:transparent;border:0;padding:0;cursor:crosshair;touch-action:manipulation;clip-path:polygon(0 76%,16% 35%,29% 42%,30% 0,50% 0,69% 35%,83% 38%,100% 83%,81% 100%,14% 100%)}
+.cannon:focus-visible{background:#52efd530}
