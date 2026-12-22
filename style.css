@@ -17,3 +17,9 @@
 .hero{overflow:hidden}
 .cannon{position:absolute;background:transparent;border:0;padding:0;cursor:crosshair;touch-action:manipulation;clip-path:polygon(0 76%,16% 35%,29% 42%,30% 0,50% 0,69% 35%,83% 38%,100% 83%,81% 100%,14% 100%)}
 .cannon:focus-visible{background:#52efd530}
+#release ol{padding-left:1.35em;max-width:760px;margin:28px 0}
+#release li{padding-left:8px;margin:12px 0;color:#ccdae8}
+#release li::marker{font-weight:bold;color:#52efd5}
+#release .fine{font-size:15px;color:#a8bed3;max-width:640px}
+#release code{overflow-wrap:anywhere;font-size:14px}
+@media(max-width:410px){.hero .button,#release .button{font-size:15px;padding:13px 15px}}
