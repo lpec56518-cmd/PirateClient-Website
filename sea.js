@@ -28,9 +28,23 @@ for(let layer=0;layer<3;layer++){
   }
 }
 gradient(164,76,['#ff9677','#564c80','#204063','#091934'])
+const backdrop=document.createElement('canvas')
+backdrop.width=540
+backdrop.height=240
+backdrop.getContext('2d').drawImage(ctx.canvas,0,0)
+const oceanSeed=seed
+function render(time){
+ctx.drawImage(backdrop,0,0)
+seed=oceanSeed
+for(let i=0;i<32;i++){
+  ctx.globalAlpha=.5+.5*Math.sin(time*1.6+i*7)
+  box(220+i*73%320,8+i*31%70,1,1,'#fffada')
+}
+ctx.globalAlpha=1
 for(let i=0;i<1600;i++){
   const x=random()*540,y=random()*76
-  box(x,164+y,random()*13,1,Math.abs(x-444)<random()*40?'#ffcd8499':random()<.5?'#131a4466':'#75d9ef55')
+  const phase=time*1.9+y*.6+x*.05
+  box(x+3*Math.sin(phase),164+y,random()*13*(1+.35*Math.cos(phase)),1,Math.abs(x-444)<random()*40?'#ffcd8499':random()<.5?'#131a4466':'#75d9ef55')
 }
 const ink='#100f22',edge='#392039'
 function line(x,y,a,b,c=ink){
@@ -38,11 +52,14 @@ function line(x,y,a,b,c=ink){
   for(let i=0;i<=n;i++)box(x+(a-x)*i/n,y+(b-y)*i/n,1,1,c)
 }
 // Rigging, masts and billowing square sails
+const bob=Math.round(2*Math.sin(time*1.4))
+ctx.save()
+ctx.translate(Math.round(2*Math.sin(time*.7)),bob)
 for(const [x,y,w] of [[359,82,17],[395,35,28],[435,72,17]]){
   line(x,y+12,x-32,163)
   line(x,y+12,x+34,164)
   box(x-1,y,3,132-y+35,ink)
-  for(let j=0;j<23;j++)box(x-j,y+2+Math.sin(j/4)*2,1,10-j*.3,'#9b2540')
+  for(let j=0;j<23;j++)box(x-j,y+2+Math.sin(j/4-time*4+x)*j*.13,1,10-j*.3,'#9b2540')
   for(let k=0;k<2;k++){
     const top=y+19+k*(w+7),width=w+k*5
     box(x-width-4,top,2*width+8,2,ink)
@@ -67,9 +84,41 @@ box(334,138,33,3,edge)
 box(442,149,20,6,ink)
 for(let i=0;i<5;i++)box(341+i*4,144,2,5,'#ffb04e')
 for(let i=0;i<12;i++)box(353+i*8,158,3,2,'#ffa454')
-for(let i=0;i<130;i++)box(350+random()*94,170+random()*24,random()*17,1,'#100f2299')
+ctx.restore()
+for(let i=0;i<130;i++)box(350+random()*94+4*Math.sin(time*2+i),170+bob+random()*24,random()*17,1,'#100f2299')
 for(let i=0;i<8;i++){
-  const x=275+random()*56,y=65+random()*55
-  line(x-4,y,x,y+2)
-  line(x,y+2,x+4,y-1)
+  const x=Math.round(275+random()*56+15*Math.sin(time*.28))
+  const y=Math.round(65+random()*55+4*Math.sin(time*.8+i))
+  const wing=Math.round(2*Math.sin(time*4+i))
+  line(x-4,y+wing,x,y+2)
+  line(x,y+2,x+4,y-1+wing)
 }
+}
+
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+const toggle=document.createElement('button')
+toggle.className='motion'
+ctx.canvas.parentElement.append(toggle)
+let visible=true, paused=reduced.matches, frame, last=0, elapsed=0
+function tick(now){
+  if(now-last>=50){
+    elapsed+=Math.min(now-last,100)/1000
+    render(elapsed)
+    last=now
+  }
+  frame=requestAnimationFrame(tick)
+}
+function sync(){
+  cancelAnimationFrame(frame)
+  toggle.textContent=paused?'▶':'Ⅱ'
+  toggle.ariaLabel=toggle.title=paused?'Animation starten':'Animation pausieren'
+  if(visible && !paused) frame=requestAnimationFrame(tick)
+}
+toggle.onclick=()=>{paused=!paused;sync()}
+reduced.onchange=()=>{paused=reduced.matches;sync()}
+render(0)
+sync()
+new IntersectionObserver(([entry])=>{
+  visible=entry.isIntersecting
+  sync()
+}).observe(ctx.canvas)
